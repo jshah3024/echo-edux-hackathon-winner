@@ -4,6 +4,9 @@ import { CLASSROOM, EYE_SEATED, type ClassroomWorld } from '../../world/classroo
 import { FRIDAY, SPEAKERS } from '../script';
 import { holdToRead, stowHeadset } from './shared';
 
+/** How much taller the player sits while the front screen is showing something to read. */
+const SIT_UP = 0.32;
+
 /** Scene 5. Other young people's experiences, one vote, and a look at where it might lead. */
 export const friday = async (game: Game): Promise<void> => {
   const { director: d, player, hud, audio, app, state } = game;
@@ -28,6 +31,8 @@ export const friday = async (game: Game): Promise<void> => {
 
   // ---- three experiences of the same technology ----
   player.faceToward(front, 1.2);
+  // sit up to see the whole screen over the classmate in front, for the voices and the slideshow
+  player.eyeHeight = EYE_SEATED + SIT_UP;
   void d.tween(1.6, (k) => (app.zoom = 18 * k)).catch(() => undefined);
   game.reach('friday.voices');
   let speaking: string | null = null;
@@ -42,12 +47,21 @@ export const friday = async (game: Game): Promise<void> => {
     await d.say(line);
   }
   d.hush();
-  void d.tween(1.2, (k) => (app.zoom = 18 * (1 - k))).catch(() => undefined);
   room.setVoice(null);
   audio.sfx('holoClose');
-  room.setScreen({ kind: 'title', eyebrow: FRIDAY.screenTitle, title: 'Same technology. Different experiences.', body: 'Which option should the Youth Council recommend?' });
+
+  // ---- the teacher's slideshow: each beat turns to its picture, then the teacher talks over it line by line ----
+  game.reach('friday.slides');
+  for (const slide of FRIDAY.slides) {
+    room.setScreen({ kind: 'slide', art: slide.art, caption: slide.caption, tag: slide.tag });
+    audio.sfx('holoOpen');
+    for (const line of slide.lines) await d.say(line);
+  }
+  d.hush();
+  void d.tween(1.2, (k) => (app.zoom = 18 * (1 - k))).catch(() => undefined);
+  player.eyeHeight = EYE_SEATED;
   player.faceToward(teacher.headWorld(new THREE.Vector3()), 1.0);
-  await d.play(FRIDAY.framing);
+  await d.wait(0.8);
 
   // ---- the vote ----
   game.reach('friday.vote');
@@ -58,16 +72,18 @@ export const friday = async (game: Game): Promise<void> => {
 
   // ---- the Future Viewer ----
   room.setVariant('viewer');
+  player.eyeHeight = EYE_SEATED + SIT_UP;
   player.faceToward(new THREE.Vector3(0.2, 2.0, -5.9), 1.2);
   void d.tween(1.8, (k) => (app.zoom = 27 * k)).catch(() => undefined);
   await d.wait(1.0);
   audio.sfx('reveal');
-  room.setScreen({ kind: 'future', heading: FRIDAY.viewerTitle, note: FRIDAY.viewerNote, future: FRIDAY.futures[policy] });
+  room.setScreen({ kind: 'future', heading: FRIDAY.viewerTitle, note: FRIDAY.viewerNote, future: FRIDAY.futures[policy], policy });
   hud.setObjective(FRIDAY.viewerBody);
   game.reach('friday.future');
   await holdToRead(game, 9, 40);
   hud.setObjective(null);
   void d.tween(1.4, (k) => (app.zoom = 27 * (1 - k))).catch(() => undefined);
+  player.eyeHeight = EYE_SEATED;
   room.setVariant('morning');
   room.setScreen({ kind: 'title', eyebrow: FRIDAY.screenTitle, title: 'Thank you.', body: 'Your recommendation has been sent to the Youth Council.' });
   await d.wait(1.6);

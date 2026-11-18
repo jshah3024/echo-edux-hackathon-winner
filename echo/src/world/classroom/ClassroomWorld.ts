@@ -6,9 +6,9 @@ import { place, sweep, torus, v3 } from '../../core/geo';
 import { Rng, TAU, damp } from '../../core/math';
 import { makeLook } from '../../render/PostPipeline';
 import { bakeRoomEnvironment } from '../../render/env';
-import type { Future } from '../../story/script';
+import type { Future, Policy, SlideArt } from '../../story/script';
 import { Panel } from '../../ui/Panel';
-import { THEMES, font, glass, roundRect, spaced, wrap } from '../../ui/draw';
+import { THEMES, font, roundRect, spaced, wrap } from '../../ui/draw';
 import { World, anchor, anchorToward, characterYaw, type Anchor, type BuildContext, type FrameContext } from '../World';
 import type { Obstacle } from '../colliders';
 import { dress, framed, sizeOf, type Spot } from '../dressing';
@@ -17,6 +17,7 @@ import { makeHalo } from '../haven/atmosphere';
 import { buildCityscape, type Cityscape } from '../cityscape';
 import { Builder } from '../interior';
 import { buildSunbeams, type Sunbeams } from './sunbeams';
+import { SLIDE_PICTURE_HEIGHT, drawSlide } from './slides';
 
 /** Seat height of every chair, and the eye height of a child sitting on one. */
 export const SEAT = 0.36;
@@ -48,7 +49,8 @@ export type ClassroomVariant = 'morning' | 'golden' | 'viewer';
 export type ScreenContent =
   | { kind: 'title'; eyebrow: string; title: string; body: string }
   | { kind: 'voice'; name: string; line: string }
-  | { kind: 'future'; heading: string; note: string; future: Future };
+  | { kind: 'future'; heading: string; note: string; future: Future; policy: Policy }
+  | { kind: 'slide'; art: SlideArt; caption: string; tag?: 'best' | 'worst' };
 
 const W = 5, D = 6, H = 3.4;
 /** Height of a floor marker: just clear of the floor. */
@@ -711,7 +713,19 @@ export class ClassroomWorld extends World {
         ctx.stroke();
       }
       ctx.textBaseline = 'middle';
-      if (content.kind === 'title') {
+      if (content.kind === 'slide') {
+        drawSlide(ctx, w, content.art, content.tag);
+        // the caption: one short line on a dark bar, large enough to read from the back of the room
+        ctx.fillStyle = '#0b1124';
+        ctx.fillRect(0, SLIDE_PICTURE_HEIGHT, w, h - SLIDE_PICTURE_HEIGHT);
+        ctx.fillStyle = theme.accent;
+        ctx.fillRect(0, SLIDE_PICTURE_HEIGHT, w, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = font(600, 64);
+        ctx.textAlign = 'center';
+        ctx.fillText(content.caption, w / 2, (SLIDE_PICTURE_HEIGHT + h) / 2 + 2);
+        ctx.textAlign = 'left';
+      } else if (content.kind === 'title') {
         ctx.fillStyle = theme.accent;
         ctx.font = font(600, 34);
         spaced(ctx, content.eyebrow.toUpperCase(), 130, 190, 10);
@@ -733,44 +747,43 @@ export class ClassroomWorld extends World {
         ctx.font = font(300, 58);
         wrap(ctx, `“${content.line}”`, w - 560).forEach((l, i) => ctx.fillText(l, 130, 500 + i * 76));
       } else {
+        // the chosen policy's best and worst case, the same pictures the teacher showed, side by side
         const f = content.future;
         ctx.fillStyle = theme.accent;
         ctx.font = font(600, 32);
-        spaced(ctx, content.heading, 110, 96, 9);
+        spaced(ctx, content.heading, 110, 70, 9);
         ctx.fillStyle = '#ffffff';
-        ctx.font = font(600, 104);
-        ctx.fillText(f.title, 104, 216);
-        ctx.fillStyle = 'rgba(220, 232, 255, 0.92)';
-        ctx.font = font(300, 46);
-        ctx.fillText(f.summary, 110, 310);
-        const col = (x: number, good: boolean, head: string, body: string): void => {
-          glass(ctx, x, 380, 830, 300, theme, { radius: 30, glow: 0.4, border: good ? 'rgba(150, 230, 190, 0.7)' : 'rgba(255, 200, 140, 0.7)', borderWidth: 3 });
+        ctx.font = font(600, 76);
+        ctx.fillText(f.title, 106, 146);
+        const pw = 820, ph = Math.round((pw / w) * SLIDE_PICTURE_HEIGHT);
+        const col = (x: number, good: boolean, head: string): void => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, 200, pw, ph);
+          ctx.clip();
+          ctx.translate(x, 200);
+          ctx.scale(pw / w, pw / w);
+          drawSlide(ctx, w, `${content.policy}${good ? 'Best' : 'Worst'}`, good ? 'best' : 'worst');
+          ctx.restore();
+          ctx.strokeStyle = good ? 'rgba(150, 230, 190, 0.8)' : 'rgba(255, 200, 140, 0.8)';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x, 200, pw, ph);
           ctx.fillStyle = good ? '#9fe6c9' : '#ffcf9a';
           ctx.font = font(600, 28);
-          spaced(ctx, good ? 'WHAT IT GIVES' : 'WHAT IT COSTS', x + 44, 434, 6);
+          spaced(ctx, good ? 'WHAT IT GIVES' : 'WHAT IT COSTS', x, 200 + ph + 42, 6);
           ctx.fillStyle = '#ffffff';
-          ctx.font = font(600, 40);
-          let y = 500;
-          for (const l of wrap(ctx, head, 740)) {
-            ctx.fillText(l, x + 44, y);
-            y += 50;
-          }
-          ctx.fillStyle = 'rgba(220, 232, 255, 0.88)';
-          ctx.font = font(400, 32);
-          for (const l of wrap(ctx, body, 740)) {
-            ctx.fillText(l, x + 44, y + 8);
-            y += 42;
-          }
+          ctx.font = font(500, 38);
+          wrap(ctx, head, pw).slice(0, 2).forEach((l, i) => ctx.fillText(l, x, 200 + ph + 92 + i * 48));
         };
-        col(104, true, f.gain.head, f.gain.body);
-        col(984, false, f.cost.head, f.cost.body);
+        col(110, true, f.gain.head);
+        col(990, false, f.cost.head);
         ctx.fillStyle = '#ffffff';
-        ctx.font = font(300, 56);
-        ctx.fillText(`“${f.question}”`, 110, 762);
+        ctx.font = font(300, 52);
+        ctx.fillText(`“${f.question}”`, 110, 790);
         ctx.fillStyle = 'rgba(200, 215, 245, 0.7)';
         ctx.font = font(400, 28);
         ctx.textAlign = 'right';
-        ctx.fillText(content.note, w - 110, 826);
+        ctx.fillText(content.note, w - 110, 846);
         ctx.textAlign = 'left';
       }
     });

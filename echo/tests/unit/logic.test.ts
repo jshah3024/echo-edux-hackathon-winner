@@ -5,6 +5,7 @@ import { SKIN_TONES, loadSettings } from '../../src/app/settings';
 import { ResolutionGovernor, tierForGpu } from '../../src/app/quality';
 import { Rng, angleDelta, damp } from '../../src/core/math';
 import { Cancelled, Signal, Tasks } from '../../src/core/tasks';
+import { SLIDE_ARTS } from '../../src/world/classroom/slides';
 import { DAYS, FRIDAY, MONDAY, SPEAKERS, THURSDAY, TUESDAY, WEDNESDAY, type Line } from '../../src/story/script';
 import { CHAPTERS, freshState, isChapter } from '../../src/story/state';
 import { wrapText } from '../../src/ui/draw';
@@ -173,12 +174,26 @@ describe('the script', () => {
     ...TUESDAY.meet.reply, ...TUESDAY.meet.scene, ...TUESDAY.meet.thanks, ...TUESDAY.stay.reply, ...TUESDAY.stay.back, ...TUESDAY.stay.cheers,
     ...WEDNESDAY.intro, ...WEDNESDAY.greeting, ...WEDNESDAY.greetingMet, ...WEDNESDAY.greetingStayed, ...WEDNESDAY.discussion, ...WEDNESDAY.evening,
     ...WEDNESDAY.pause, ...WEDNESDAY.offer, ...THURSDAY.intro, ...THURSDAY.oneMore, ...THURSDAY.message, ...THURSDAY.help.reply, ...THURSDAY.help.call,
-    ...THURSDAY.haven.reply, ...THURSDAY.haven.back, ...THURSDAY.haven.cheers, ...FRIDAY.intro, ...FRIDAY.voices, ...FRIDAY.framing, ...FRIDAY.closing,
+    ...THURSDAY.haven.reply, ...THURSDAY.haven.back, ...THURSDAY.haven.cheers, ...FRIDAY.intro, ...FRIDAY.voices, ...FRIDAY.slides.flatMap((s) => s.lines), ...FRIDAY.closing,
   ];
   it('gives every line a known speaker and some words', () => {
     for (const line of allLines) {
       expect(SPEAKERS[line.who], line.who).toBeDefined();
       expect(line.text.trim().length).toBeGreaterThan(0);
+    }
+  });
+  it("walks through the vote as eleven slides, each a short caption the teacher talks over", () => {
+    expect(FRIDAY.slides).toHaveLength(11);
+    expect(FRIDAY.slides[0]!.art).toBe('title');
+    expect(FRIDAY.slides.at(-1)!.art).toBe('recap');
+    for (const slide of FRIDAY.slides) {
+      expect(slide.caption.split(/\s+/).length, slide.caption).toBeLessThanOrEqual(10);
+      expect(slide.lines.length).toBeGreaterThan(0);
+      expect(SLIDE_ARTS).toContain(slide.art);
+    }
+    // every option has its own slide, a best case and a worst case, and so does every policy the vote can pick
+    for (const policy of FRIDAY.vote.policies) {
+      for (const art of [policy, `${policy}Best`, `${policy}Worst`]) expect(FRIDAY.slides.map((s) => s.art)).toContain(art);
     }
   });
   it('offers three policies, each with a future that names a gain, a cost and a question', () => {

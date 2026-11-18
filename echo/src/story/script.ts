@@ -254,6 +254,21 @@ export interface Future {
   readonly question: string;
 }
 
+/** One picture of the teacher's slideshow, drawn in code (see `world/classroom/slides.ts`). */
+export type SlideArt =
+  | 'title' | 'recap'
+  | 'expand' | 'expandBest' | 'expandWorst'
+  | 'combined' | 'combinedBest' | 'combinedWorst'
+  | 'investigate' | 'investigateBest' | 'investigateWorst';
+
+export interface Slide {
+  readonly art: SlideArt;
+  /** One short line under the picture: ten words at most. */
+  readonly caption: string;
+  readonly tag?: 'best' | 'worst';
+  readonly lines: readonly Line[];
+}
+
 export const FRIDAY = {
   screenTitle: 'CITY YOUTH COUNCIL',
   screenQuestion: 'Echo Community Consultation',
@@ -272,11 +287,99 @@ export const FRIDAY = {
     L('riley', 'I used Echo to practise conversations before joining a new club.', 'thinking'),
     L('riley', 'It actually helped me make a real friend!', 'delighted'),
   ],
-  framing: [
-    L('teacher', 'Same technology. Different experiences.', 'thinking'),
-    L('teacher', "Our city has a limited budget, so it can't do everything at once."),
-    L('teacher', 'Which option should the Youth Council recommend?', 'happy', 'present'),
-  ],
+  /**
+   * The teacher's slideshow before the vote: one picture per beat, its caption, and the lines said over it. Every
+   * option gets a best and a worst case of the same weight, so the slides lean toward no answer.
+   */
+  slides: [
+    {
+      art: 'title', caption: 'Your vote: what should our city do with Echo?',
+      lines: [
+        L('teacher', 'Same technology. Different experiences.', 'thinking'),
+        L('teacher', "Now the City Youth Council wants our class's advice."),
+        L('teacher', "Our city has a limited budget, so it can't do everything at once."),
+        L('teacher', "Let's look at three options, and how each one might turn out.", 'happy', 'present'),
+      ],
+    },
+    {
+      art: 'expand', caption: 'Option A: Echo for every young person who wants it',
+      lines: [
+        L('teacher', 'Option A: make Echo available to all young people who want it.', 'happy', 'present'),
+        L('teacher', 'Anyone who feels lonely could have someone to talk to, any time.'),
+      ],
+    },
+    {
+      art: 'expandBest', tag: 'best', caption: 'Anyone who feels alone has someone to talk to.',
+      lines: [
+        L('teacher', 'If Option A goes well, this is what our city might look like in a few years.', 'happy'),
+        L('teacher', 'Young people who felt alone, like Alex, have someone there every evening.'),
+        L('teacher', 'And some use Echo to build the confidence to join a club.', 'happy'),
+      ],
+    },
+    {
+      art: 'expandWorst', tag: 'worst', caption: 'The park is quiet. Friendships move onto screens.',
+      lines: [
+        L('teacher', 'But if it goes badly, this could happen instead.', 'thinking'),
+        L('teacher', 'Like Sam, many young people spend more evenings with Echo and fewer with friends.'),
+        L('teacher', 'The park and the youth club get quieter, and the club cuts its hours.'),
+        L('teacher', 'Kids who already find people hard can end up feeling even more left out.', 'thinking'),
+      ],
+    },
+    {
+      art: 'combined', caption: 'Option B: Echo for fewer, plus face-to-face clubs',
+      lines: [
+        L('teacher', 'Option B: offer Echo to fewer students, alongside face-to-face friendship activities.', 'happy', 'present'),
+        L('teacher', 'The money is shared between Echo and real-world clubs.'),
+      ],
+    },
+    {
+      art: 'combinedBest', tag: 'best', caption: 'Practise with Echo, then belong at the club.',
+      lines: [
+        L('teacher', 'If Option B goes well, our city might look like this.', 'happy'),
+        L('teacher', 'Students practise with Echo, like Riley did, then try it for real at a club.'),
+        L('teacher', 'The community centre is busy again, and new friendships start there.', 'happy'),
+      ],
+    },
+    {
+      art: 'combinedWorst', tag: 'worst', caption: 'Places fill fast. Many wait months for a spot.',
+      lines: [
+        L('teacher', 'But it might not go to plan.', 'thinking'),
+        L('teacher', 'Places run out fast, and the waiting list grows to several months.'),
+        L('teacher', 'And clubs across town are hard to reach for kids without a lift, or who find groups scary.', 'thinking'),
+      ],
+    },
+    {
+      art: 'investigate', caption: 'Option C: keep the trial small and study it first',
+      lines: [
+        L('teacher', "Option C: keep the trial small, and study Echo's effects before offering it to more people.", 'happy', 'present'),
+        L('teacher', "It's slower, but we'd know much more before deciding."),
+      ],
+    },
+    {
+      art: 'investigateBest', tag: 'best', caption: "When Echo arrives, it's safer and better designed.",
+      lines: [
+        L('teacher', 'If Option C goes well, this is our city in a few years.', 'happy'),
+        L('teacher', 'Researchers learn who Echo helps most, and where it can cause harm.'),
+        L('teacher', "So when Echo reaches more people, it's safer, and it nudges them toward real friends too.", 'happy'),
+      ],
+    },
+    {
+      art: 'investigateWorst', tag: 'worst', caption: 'Years pass. Those who needed help are still waiting.',
+      lines: [
+        L('teacher', 'But waiting has a cost too.', 'thinking'),
+        L('teacher', 'Students like Alex, who could have been helped, spend years waiting.'),
+        L('teacher', 'Other cities move ahead, and ours has less say in how Echo is designed.', 'thinking'),
+      ],
+    },
+    {
+      art: 'recap', caption: 'Every option helps someone. Every option has a cost.',
+      lines: [
+        L('teacher', 'Three options. Each one could help, and each one could go wrong.', 'thinking'),
+        L('teacher', "There's no right answer. It depends on what you think matters most."),
+        L('teacher', "Now it's your turn to decide. Cast your vote.", 'happy', 'present'),
+      ],
+    },
+  ] satisfies readonly Slide[],
   vote: {
     title: 'Your recommendation to the Youth Council',
     options: [
