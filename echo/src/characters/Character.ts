@@ -179,6 +179,15 @@ export class Character {
     return this;
   }
 
+  /** Takes on another figure's expression, talking and gesture: a second copy of someone, seen somewhere else. */
+  mirror(from: Character): this {
+    Object.assign(this.faceTarget, from.faceTarget);
+    this.talkTarget = from.talkTarget;
+    // copied every frame, time included, so the two stay in step
+    this.gesture = from.gesture && { ...from.gesture };
+    return this;
+  }
+
   /** Shows the figure as a projection in this colour: someone present only as a hologram. Null brings them back. */
   setProjected(color: THREE.ColorRepresentation | null): this {
     this.hologram.amount.value = color === null ? 0 : 1;

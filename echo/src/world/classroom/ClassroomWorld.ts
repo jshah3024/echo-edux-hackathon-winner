@@ -18,6 +18,7 @@ import { buildCityscape, type Cityscape } from '../cityscape';
 import { Builder } from '../interior';
 import { buildSunbeams, type Sunbeams } from './sunbeams';
 import { SLIDE_PICTURE_HEIGHT, drawSlide } from './slides';
+import { VoicePortrait } from './portrait';
 
 /** Seat height of every chair, and the eye height of a child sitting on one. */
 export const SEAT = 0.36;
@@ -75,6 +76,9 @@ const BORDER_LAMPS: readonly (readonly [number, number])[] = [
 const DOOR_GAP = { z0: -2.45, z1: -1.35 };
 /** The teacher's desk: a long white slab, plain and square. */
 const DESK = { wide: 1.5, deep: 0.64, top: 0.82, yaw: 18 * (Math.PI / 180) };
+/** Where the speaker's portrait sits on the display, in its canvas pixels (1920 × 880): the centre of the rings. */
+const PORTRAIT = { x: 1620, y: 440, size: 600 };
+
 /** The wall screens by the pin board: both the same portrait size. */
 const SIGN = { wide: 0.8, tall: 1.2 };
 /** The low stage along the front wall, the teacher's desk on it, and where the bookshelf stands along the right wall. */
@@ -181,6 +185,8 @@ export class ClassroomWorld extends World {
   private stageGlow!: THREE.Mesh;
   private stageBeam!: THREE.Mesh;
   private stageLight!: THREE.PointLight;
+  /** The speaker's face, live, in the round window on the right of the display. */
+  private portrait!: VoicePortrait;
   private beams!: Sunbeams;
   private variant: ClassroomVariant = 'morning';
   private mood = { sun: 3, warm: 0, room: 1, night: 0 };
@@ -581,6 +587,13 @@ export class ClassroomWorld extends World {
       voice.setProjected(0x4fb4ff);
       voice.root.visible = false;
     }
+    // the same three, in colour, framed in the rings on the right of the display
+    this.portrait = await VoicePortrait.create(ctx, scene.environment);
+    const scr = this.screen.mesh;
+    this.portrait.mesh.position.set(scr.position.x + scr.scale.x * (PORTRAIT.x / 1920 - 0.5), scr.position.y + scr.scale.y * (0.5 - PORTRAIT.y / 880), scr.position.z + 0.006);
+    this.portrait.mesh.scale.setScalar((scr.scale.x * PORTRAIT.size) / 1920);
+    scene.add(this.portrait.mesh);
+    this.prepass = (renderer) => this.portrait.render(renderer);
     const beamGeo = new THREE.CylinderGeometry(0.62, 0.5, 2.3, 32, 1, true);
     beamGeo.translate(0, 1.15, 0);
     this.stageBeam = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({
@@ -691,6 +704,7 @@ export class ClassroomWorld extends World {
   /** Brings one of Friday's three voices onto the stage as a projection; null clears the stage. */
   setVoice(who: 'alex' | 'sam' | 'riley' | null): void {
     this.voiceTarget = who;
+    this.portrait.set(who);
     if (who) this.cast[who]!.root.visible = true;
   }
 
@@ -709,7 +723,7 @@ export class ClassroomWorld extends World {
       ctx.lineWidth = 3;
       for (let i = 1; i <= 6; i++) {
         ctx.beginPath();
-        ctx.arc(w - 300, h / 2, i * 62, 0, TAU);
+        ctx.arc(PORTRAIT.x, PORTRAIT.y, i * 62, 0, TAU);
         ctx.stroke();
       }
       ctx.textBaseline = 'middle';
@@ -745,7 +759,8 @@ export class ClassroomWorld extends World {
         ctx.fillText(content.name, 124, 330);
         ctx.fillStyle = 'rgba(220, 232, 255, 0.92)';
         ctx.font = font(300, 58);
-        wrap(ctx, `“${content.line}”`, w - 560).forEach((l, i) => ctx.fillText(l, 130, 500 + i * 76));
+        // the quote stays clear of the speaker's portrait in the rings on the right
+        wrap(ctx, `“${content.line}”`, PORTRAIT.x - PORTRAIT.size / 2 - 200).forEach((l, i) => ctx.fillText(l, 130, 500 + i * 76));
       } else {
         // the chosen policy's best and worst case, the same pictures the teacher showed, side by side
         const f = content.future;
@@ -839,6 +854,7 @@ export class ClassroomWorld extends World {
     const { dt, time } = frame;
     this.city.update(time);
     this.beams.update(time, frame.pixelHeight);
+    this.portrait.update(dt, time, this.cast);
     const m = this.mood, t = this.target;
     if (Math.abs(m.sun - t.sun) + Math.abs(m.warm - t.warm) + Math.abs(m.room - t.room) + Math.abs(m.night - t.night) > 0.002) {
       m.sun = damp(m.sun, t.sun, 1.4, dt);

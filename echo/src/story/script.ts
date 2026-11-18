@@ -322,7 +322,7 @@ export const FRIDAY = {
         L('teacher', 'But if it goes badly, this could happen instead.', 'thinking'),
         L('teacher', 'Like Sam, many young people spend more evenings with Echo and fewer with friends.'),
         L('teacher', 'The park and the youth club get quieter, and the club cuts its hours.'),
-        L('teacher', 'Kids who already find people hard can end up feeling even more left out.', 'thinking'),
+        L('teacher', 'Kids who already find it hard to make friends can end up feeling even more left out.', 'thinking'),
       ],
     },
     {
