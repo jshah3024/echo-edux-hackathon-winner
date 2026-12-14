@@ -159,6 +159,10 @@ what-if-edux/
 - **Still to check in person.** Classroom glare, comfort and frame rate on physical headsets, how the sound comes across to a listener, and playtesting with students aged 11 to 14.
 - **Remaining work:** character art polish (Lumi, Nova, Kai and Jamie), facial expression in conversation, and the pitch video.
 
-## Team
+## Team (Cambridge EduX Hackathon 2026)
 
-*To be added.*
+Jiyaa Shah
+Weilue Luo
+Minerva Maheshwari
+Daphne Yiwen Shu
+Yifei Xu
