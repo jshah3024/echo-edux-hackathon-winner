@@ -2,6 +2,8 @@
 
 EduX 2026 UK, Track 4: *Immersive Worlds for Future Citizenship*.
 
+Winning team for Track 4, and overall competition winner out of 31 teams.
+
 **Play it:** https://echo-edux-hackathon-winner.vercel.app (desktop browser, phone, tablet or WebXR headset; no install, no account)
 
 The original team version is at https://echo-between-two-worlds.vercel.app.
