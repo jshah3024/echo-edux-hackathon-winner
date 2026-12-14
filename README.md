@@ -2,7 +2,9 @@
 
 EduX 2026 UK, Track 4: *Immersive Worlds for Future Citizenship*.
 
-**Play it:** https://echo-between-two-worlds.vercel.app (desktop browser, phone, tablet or WebXR headset; no install, no account)
+**Play it:** https://echo-edux-hackathon-winner.vercel.app (desktop browser, phone, tablet or WebXR headset; no install, no account)
+
+The original team version is at https://echo-between-two-worlds.vercel.app.
 
 On Quest 2 or Quest 3, open the game in the headset browser and select **Play in VR**. The default **Auto** graphics setting picks the low preset on both headsets. It simplifies glass and foliage and renders each eye at 90% of its recommended width and height.
 
